@@ -1,0 +1,851 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dear Latte Drink Randomizer</title>
+  <style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+html,body{font-family:var(--font-sans,system-ui,sans-serif);width:100%;height:auto;min-height:100vh;margin:0;padding:0;overflow-x:hidden;}
+body{display:flex;align-items:center;justify-content:center;background:#1a4e8f;padding:16px;margin:0;min-height:100vh;}
+
+.wrap{
+  background:#1a4e8f;
+  border-radius:22px;
+  padding:24px 20px 28px;
+  position:relative;
+  overflow:visible;
+  width:100%;
+  max-width:480px;
+  margin:0 auto;
+}
+.deco1{position:absolute;top:-40px;right:-20px;width:240px;height:240px;border-radius:50% 0 50% 50%;border:0;background:rgba(255,255,255,0.08);pointer-events:none;transform:rotate(-45deg);z-index:0;}
+.deco2{position:absolute;bottom:-50px;left:-30px;width:200px;height:200px;border-radius:50% 50% 0 50%;border:0;background:rgba(255,255,255,0.06);pointer-events:none;transform:rotate(25deg);z-index:0;}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;gap:12px;margin-bottom:5px;position:relative;z-index:1;justify-content:space-between;}
+.htxt{display:flex;flex-direction:column;}
+.htxt p:first-child{font-size:11px;color:rgba(255,255,255,0.6);letter-spacing:.12em;text-transform:uppercase;font-weight:600;}
+.htxt p:last-child{font-size:22px;font-weight:700;color:white;}
+.menu-btn{background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.25);color:white;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.2s;}
+.menu-btn:hover{background:rgba(255,255,255,0.25);border-color:rgba(255,255,255,0.4);}
+.menu-btn:active{transform:scale(0.95);}
+.sub{font-size:13px;color:rgba(255,255,255,0.55);margin:12px 0 18px;position:relative;z-index:1;font-weight:500;}
+
+/* SECTION LABELS */
+.sec-lbl{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,0.38);margin-bottom:9px;position:relative;z-index:1;}
+
+/* CATEGORY GRID */
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:18px;position:relative;z-index:1;}
+.cat-tile{background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.13);border-radius:12px;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:all .17s;user-select:none;position:relative;}
+.cat-tile:hover{background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);}
+.cat-tile.active{background:white;border-color:white;}
+.cat-tile.active .cat-lbl{color:#1a4e8f;}
+.cat-tile.active .cico img{filter:invert(0) brightness(0) saturate(1) invert(20%) sepia(70%) saturate(600%) hue-rotate(195deg);opacity:1;}
+.chk{position:absolute;top:6px;right:7px;width:15px;height:15px;border-radius:50%;background:#1a4e8f;display:none;align-items:center;justify-content:center;}
+.cat-tile.active .chk{display:flex;}
+.cico img{width:20px;height:20px;filter:invert(1);opacity:.7;display:block;}
+.cat-lbl{font-size:10px;color:rgba(255,255,255,0.78);text-align:center;line-height:1.3;font-weight:500;}
+
+/* RESULT AREA */
+.result-area{background:rgba(255,255,255,0.11);border:2px solid rgba(255,255,255,0.22);border-radius:18px;padding:28px 20px;text-align:center;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:16px;position:relative;z-index:1;overflow:visible;box-shadow:inset 0 2px 8px rgba(0,0,0,0.1);}
+.idle-txt{font-size:14px;color:rgba(255,255,255,0.55);line-height:1.7;font-weight:500;}
+.idle-txt strong{color:rgba(255,255,255,0.92);font-weight:700;}
+.res-ico{width:48px;height:48px;margin-bottom:12px;opacity:0;transform:translateY(5px);transition:all .32s .05s;filter:invert(1) opacity(.9);}
+.res-badge{font-size:11px;letter-spacing:.09em;text-transform:uppercase;background:rgba(255,255,255,0.18);color:white;border-radius:22px;padding:4px 14px;margin-bottom:12px;opacity:0;transform:translateY(5px);transition:all .32s .1s;font-weight:600;}
+.res-name{font-size:28px;font-weight:700;color:white;line-height:1.3;margin-bottom:8px;opacity:0;transform:translateY(7px);transition:all .32s .15s;}
+.res-price{font-size:20px;font-weight:600;color:rgba(255,255,255,0.92);opacity:0;transform:translateY(7px);transition:all .32s .2s;}
+.res-price span{font-size:13px;color:rgba(255,255,255,0.55);font-weight:500;}
+.result-area.revealed .res-ico,.result-area.revealed .res-badge,.result-area.revealed .res-name,.result-area.revealed .res-price{opacity:1;transform:translateY(0);}
+@keyframes roll{0%,100%{opacity:1}50%{opacity:.35}}.rolling{animation:roll .08s infinite;}
+
+/* CUSTOMIZE PANEL */
+.cust-panel{background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.13);border-radius:16px;margin-bottom:14px;overflow:visible;position:relative;z-index:1;display:none;}
+.cust-header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;cursor:pointer;}
+.cust-header-left{display:flex;align-items:center;gap:8px;}
+.cust-header-left img{width:16px;height:16px;filter:invert(1);opacity:.7;}
+.cust-header-left span{font-size:13px;font-weight:500;color:white;}
+.cust-badge-count{background:white;color:#1a4e8f;font-size:10px;font-weight:500;border-radius:20px;padding:2px 8px;display:none;}
+.cust-chevron{width:16px;height:16px;filter:invert(1);opacity:.6;transition:transform .2s;}
+.cust-chevron.open{transform:rotate(180deg);}
+.cust-body{padding:0 16px 16px;border-top:1px solid rgba(255,255,255,0.1);overflow:visible;max-height:none;}
+
+/* TABS inside customize */
+.tab-row{display:flex;gap:6px;padding:12px 0 10px;}
+.tab-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.65);border-radius:20px;padding:5px 13px;font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap;}
+.tab-btn:hover{background:rgba(255,255,255,0.15);}
+.tab-btn.active{background:white;color:#1a4e8f;border-color:white;font-weight:500;}
+.tab-content{display:none;overflow:visible;}
+.tab-content.active{display:block;overflow:visible;}
+
+/* ADDONS GRID */
+.addons-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.addon-tile{background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.12);border-radius:11px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .15s;user-select:none;}
+.addon-tile:hover{background:rgba(255,255,255,0.13);}
+.addon-tile.active{background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.5);}
+.addon-left{display:flex;align-items:center;gap:8px;}
+.addon-left img{width:15px;height:15px;filter:invert(1);opacity:.65;}
+.addon-name{font-size:12px;color:rgba(255,255,255,0.85);line-height:1.3;}
+.addon-price{font-size:11px;color:rgba(255,255,255,0.5);}
+.addon-check{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+.addon-tile.active .addon-check{background:white;border-color:white;}
+.addon-tile.active .addon-check svg{display:block;}
+.addon-check svg{display:none;width:10px;height:10px;}
+
+/* CUSTOMIZER options */
+.opt-group{margin-bottom:14px;}
+.opt-group-lbl{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:7px;}
+.opt-row{display:flex;gap:6px;flex-wrap:wrap;}
+.opt-chip{background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);border-radius:20px;padding:6px 13px;font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.opt-chip:hover:not(.active){background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.18);}
+.opt-chip.active{background:white;color:#1a4e8f;border-color:white;font-weight:500;box-shadow:0 4px 12px rgba(255,255,255,0.2);}
+.opt-chip:not(.active){opacity:0.5;cursor:default;}
+.opt-chip:not(.active):hover{background:rgba(255,255,255,0.07);opacity:0.5;}
+
+/* NOTES */
+.notes-area{width:100%;background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.12);border-radius:11px;padding:10px 13px;color:white;font-size:13px;font-family:inherit;resize:none;outline:none;margin-top:4px;}
+.notes-area::placeholder{color:rgba(255,255,255,0.3);}
+.notes-area:focus{border-color:rgba(255,255,255,0.35);}
+
+/* TOTAL BAR */
+.total-bar{background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.2);border-radius:11px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
+.total-lbl{font-size:12px;color:rgba(255,255,255,0.6);}
+.total-val{font-size:16px;font-weight:500;color:white;}
+.total-breakdown{font-size:10px;color:rgba(255,255,255,0.4);margin-top:2px;text-align:right;}
+
+/* BUTTONS */
+.spin-btn{width:100%;padding:16px;background:white;color:#1a4e8f;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .17s;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;z-index:1;box-shadow:0 8px 20px rgba(0,0,0,0.15);}
+.spin-btn:hover{background:#f0f8ff;transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,0.2);}
+.spin-btn:active{transform:scale(.97);}
+.spin-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.spin-btn img{width:18px;height:18px;filter:invert(20%) sepia(70%) saturate(600%) hue-rotate(195deg);}
+.bottom-row{display:flex;gap:10px;margin-top:12px;position:relative;z-index:1;flex-wrap:wrap;}
+.ghost-btn{flex:1;min-width:100px;padding:12px 8px;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.25);color:white;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .17s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.ghost-btn:hover{background:rgba(255,255,255,0.22);border-color:rgba(255,255,255,0.4);transform:translateY(-1px);}
+.ghost-btn:active{transform:scale(.96);}
+.ghost-btn img{width:16px;height:16px;filter:invert(1);opacity:.9;}
+.footer-note{font-size:12px;color:rgba(255,255,255,0.35);text-align:center;margin-top:14px;position:relative;z-index:1;font-weight:500;}
+
+/* MOBILE RESPONSIVE */
+@media(max-width:600px){
+  body{padding:12px;}
+  .wrap{padding:16px 16px 20px;border-radius:18px;}
+  .deco1{top:-40px;right:-20px;width:240px;height:240px;border-radius:50% 0 50% 50%;border:0;background:rgba(255,255,255,0.08);transform:rotate(-45deg);}
+  .deco2{bottom:-50px;left:-30px;width:200px;height:200px;border-radius:50% 50% 0 50%;border:0;background:rgba(255,255,255,0.06);transform:rotate(25deg);}
+  
+  /* Header responsive */
+  .hdr{gap:10px;margin-bottom:4px;justify-content:space-between;}
+  .htxt p:first-child{font-size:10px;font-weight:600;}
+  .htxt p:last-child{font-size:20px;font-weight:700;}
+  .menu-btn{padding:7px 14px;font-size:11px;font-weight:700;}
+  .sub{font-size:12px;margin:8px 0 12px;font-weight:500;}
+  
+  /* Section labels */
+  .sec-lbl{font-size:9px;margin-bottom:8px;}
+  
+  /* Category grid - stack better on small screens */
+  .cat-grid{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;}
+  .cat-tile{padding:8px 6px;border-radius:10px;gap:5px;}
+  .cico img{width:18px;height:18px;}
+  .cat-lbl{font-size:9px;line-height:1.2;}
+  
+  /* Result area */
+  .result-area{padding:20px 16px;min-height:150px;border-radius:16px;margin-bottom:12px;border:2px solid rgba(255,255,255,0.22);}
+  .idle-txt{font-size:13px;line-height:1.6;font-weight:500;}
+  .res-ico{width:40px;height:40px;margin-bottom:10px;}
+  .res-badge{font-size:10px;padding:3px 12px;margin-bottom:10px;font-weight:600;}
+  .res-name{font-size:24px;margin-bottom:6px;font-weight:700;}
+  .res-price{font-size:18px;font-weight:600;}
+  
+  /* Customize panel */
+  .cust-panel{border-radius:14px;margin-bottom:12px;}
+  .cust-header{padding:11px 13px;}
+  .cust-header-left img{width:15px;height:15px;}
+  .cust-header-left span{font-size:12px;}
+  .cust-chevron{width:15px;height:15px;}
+  .cust-body{padding:0 13px 13px;}
+  
+  /* Tabs */
+  .tab-row{gap:5px;padding:10px 0 8px;}
+  .tab-btn{padding:4px 11px;font-size:10px;border-radius:18px;}
+  
+  /* Addons grid - better for mobile */
+  .addons-grid{grid-template-columns:1fr;gap:6px;}
+  .addon-tile{padding:9px 11px;border-radius:10px;}
+  .addon-left img{width:14px;height:14px;}
+  .addon-name{font-size:11px;line-height:1.3;}
+  .addon-price{font-size:10px;}
+  
+  /* Options */
+  .opt-group{margin-bottom:12px;}
+  .opt-group-lbl{font-size:9px;margin-bottom:6px;}
+  .opt-row{gap:5px;}
+  .opt-chip{padding:5px 11px;font-size:10px;border-radius:18px;}
+  
+  /* Notes */
+  .notes-area{padding:8px 11px;font-size:12px;border-radius:10px;}
+  
+  /* Total bar */
+  .total-bar{padding:10px 12px;border-radius:10px;margin-top:10px;}
+  .total-lbl{font-size:11px;}
+  .total-val{font-size:15px;}
+  .total-breakdown{font-size:9px;}
+  
+  /* Buttons */
+  .spin-btn{padding:14px;border-radius:13px;font-size:15px;gap:8px;font-weight:700;}
+  .spin-btn img{width:16px;height:16px;}
+  .bottom-row{gap:8px;margin-top:10px;}
+  .ghost-btn{padding:10px 6px;border-radius:11px;font-size:12px;gap:4px;font-weight:600;border:2px solid rgba(255,255,255,0.25);}
+  .ghost-btn img{width:14px;height:14px;}
+  .footer-note{font-size:11px;margin-top:10px;font-weight:500;}
+}
+
+@media(max-width:400px){
+  body{padding:8px;}
+  .wrap{padding:14px 12px 18px;border-radius:16px;}
+  
+  .hdr{gap:8px;margin-bottom:3px;justify-content:space-between;}
+  .htxt p:first-child{font-size:9px;font-weight:600;}
+  .htxt p:last-child{font-size:18px;font-weight:700;}
+  .menu-btn{padding:6px 12px;font-size:10px;font-weight:700;}
+  .sub{font-size:11px;margin:6px 0 10px;font-weight:500;}
+  
+  .result-area{padding:16px 12px;min-height:140px;border-radius:14px;margin-bottom:10px;border:2px solid rgba(255,255,255,0.22);}
+  .idle-txt{font-size:12px;line-height:1.5;font-weight:500;}
+  .res-ico{width:36px;height:36px;margin-bottom:8px;}
+  .res-badge{font-size:9px;padding:2px 10px;margin-bottom:8px;font-weight:600;}
+  .res-name{font-size:20px;margin-bottom:5px;font-weight:700;}
+  .res-price{font-size:16px;font-weight:600;}
+  
+  .spin-btn{padding:12px;border-radius:12px;font-size:14px;gap:7px;font-weight:700;}
+  .spin-btn img{width:15px;height:15px;}
+  .bottom-row{gap:6px;margin-top:8px;flex-wrap:wrap;}
+  .ghost-btn{min-width:auto;padding:9px 5px;border-radius:10px;font-size:11px;gap:3px;font-weight:600;border:2px solid rgba(255,255,255,0.25);}
+  .ghost-btn img{width:13px;height:13px;}
+  .footer-note{font-size:10px;margin-top:8px;font-weight:500;}
+}
+
+@media(max-width:360px){
+  .wrap{max-width:98vw;}
+  .htxt p:last-child{font-size:17px;font-weight:700;}
+  .res-name{font-size:19px;font-weight:700;}
+  .spin-btn{font-size:13px;padding:11px;font-weight:700;}
+}
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">Dear Latte drink randomizer with add-ons and customization</h2>
+
+<div class="wrap">
+  <div class="deco1"></div><div class="deco2"></div>
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="htxt"><p>dear latte</p><p>Drink Randomizer</p></div>
+    <button class="menu-btn" onclick="showMenu()" title="Choose drink manually">Menu</button>
+  </div>
+  <p class="sub">Pick categories, spin, then customize your order.</p>
+
+  <!-- CATEGORIES -->
+  <p class="sec-lbl">Choose categories</p>
+  <div class="cat-grid" id="catGrid"></div>
+
+  <!-- RESULT -->
+  <div class="result-area" id="resultArea">
+    <p class="idle-txt" id="idleTxt">Select categories above<br>and tap <strong>Surprise me!</strong></p>
+    <img class="res-ico" id="resIco" src="" alt="" style="display:none;">
+    <div class="res-badge" id="resBadge" style="display:none;"></div>
+    <div class="res-name" id="resName" style="display:none;"></div>
+    <div class="res-price" id="resPrice" style="display:none;"></div>
+  </div>
+
+  <!-- CUSTOMIZE PANEL -->
+  <div class="cust-panel" id="custPanel">
+    <div class="cust-header" onclick="toggleCust()">
+      <div class="cust-header-left">
+        <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/sliders-horizontal.svg" alt="">
+        <span>Customize your order</span>
+        <span class="cust-badge-count" id="custCount"></span>
+      </div>
+      <img class="cust-chevron" id="custChevron" src="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/chevron-down.svg" alt="">
+    </div>
+    <div class="cust-body" id="custBody" style="display:none;">
+      <!-- TABS -->
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('addons',this)">Add-ons</button>
+        <button class="tab-btn" onclick="switchTab('options',this)">Options</button>
+        <button class="tab-btn" onclick="switchTab('notes',this)">Notes</button>
+      </div>
+
+      <!-- ADD-ONS TAB -->
+      <div class="tab-content active" id="tab-addons">
+        <div class="addons-grid" id="addonsGrid"></div>
+      </div>
+
+      <!-- OPTIONS TAB -->
+      <div class="tab-content" id="tab-options">
+        <div class="opt-group">
+          <p class="opt-group-lbl">Sugar level</p>
+          <div class="opt-row">
+            <button class="opt-chip" onclick="pickOpt(this,'sugarlevel')">No sugar</button>
+            <button class="opt-chip" onclick="pickOpt(this,'sugarlevel')">Less sweet</button>
+            <button class="opt-chip active" onclick="pickOpt(this,'sugarlevel')">Regular</button>
+            <button class="opt-chip" onclick="pickOpt(this,'sugarlevel')">Extra sweet</button>
+          </div>
+        </div>
+        <div class="opt-group">
+          <p class="opt-group-lbl">Ice level</p>
+          <div class="opt-row">
+            <button class="opt-chip" onclick="pickOpt(this,'icelevel')">No ice</button>
+            <button class="opt-chip" onclick="pickOpt(this,'icelevel')">Less ice</button>
+            <button class="opt-chip active" onclick="pickOpt(this,'icelevel')">Regular</button>
+            <button class="opt-chip" onclick="pickOpt(this,'icelevel')">Extra ice</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTES TAB -->
+      <div class="tab-content" id="tab-notes">
+        <p class="opt-group-lbl" style="margin-bottom:8px;">Special instructions</p>
+        <textarea class="notes-area" id="notesInput" rows="3" placeholder="e.g. less foam, extra hot, no whip..."></textarea>
+      </div>
+
+      <!-- TOTAL -->
+      <div class="total-bar" id="totalBar">
+        <div>
+          <p class="total-lbl">Estimated total</p>
+          <p class="total-breakdown" id="totalBreakdown"></p>
+        </div>
+        <p class="total-val" id="totalVal">₱0</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPIN -->
+  <button class="spin-btn" id="spinBtn" onclick="spin()">
+    <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/shuffle.svg" alt="">
+    Surprise me!
+  </button>
+
+  <div class="bottom-row" id="bottomRow" style="display:none;">
+    <button class="ghost-btn" onclick="spin()">
+      <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/refresh-cw.svg" alt="">
+      Try another
+    </button>
+    <button class="ghost-btn" onclick="askAbout()">
+      <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/info.svg" alt="">
+      What's it like?
+    </button>
+    <button class="ghost-btn" onclick="addItem()">
+      <img src="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/plus.svg" alt="">
+      Add item
+    </button>
+    <button class="ghost-btn" onclick="placeOrder()">
+      Ready for order
+    </button>
+  </div>
+
+  <p class="footer-note" id="footerNote"></p>
+</div>
+
+<script>
+const CATS=[
+  {id:'iced',label:'Iced Coffee',icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/coffee.svg',
+   drinks:[{name:'Americano',price:75},{name:'Cafe Latte',price:75},{name:'Cafe Mocha',price:75},{name:'Spanish Latte',price:75},{name:'Caramel Macchiato',price:75},{name:'Salted Caramel Latte',price:75},{name:'Brown Sugar Shaken Espresso',price:75},{name:'Barista Drink',price:75},{name:'Caramel Latte',price:75},{name:'Vanilla Latte',price:75},{name:'Hazelnut Latte',price:75},{name:'Almond Latte',price:75},{name:'Butterscotch Latte',price:75},{name:'Praline Mocha',price:75},{name:'White Mocha',price:85},{name:'Toffee Nut Latte',price:85}]},
+  {id:'noncoffee',label:'Non Coffee',icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/milk.svg',
+   drinks:[{name:'Strawberry Milk',price:55},{name:'Blueberry Milk',price:55},{name:'Mango Milk',price:55},{name:'Chocolate',price:65}]},
+  {id:'oat',label:'Oat Drinks',icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/wheat.svg',
+   drinks:[{name:'Mocha Oat',price:115},{name:'Spanish Oat',price:115},{name:'Vanilla Oat',price:115},{name:'Matcha Oat',price:115},{name:'White Mocha Oat',price:125}]},
+  {id:'hot',label:'Hot Drinks',icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/flame.svg',
+   drinks:[{name:'Hot Americano',price:75},{name:'Hot Cafe Latte',price:85},{name:'Hot Mocha',price:85},{name:'Hot Spanish Latte',price:85},{name:'Hot Caramel Macchiato',price:85},{name:'Hot Salted Caramel',price:85},{name:'Hot Caramel Latte',price:85},{name:'Hot Vanilla Latte',price:85},{name:'Hot Hazelnut Latte',price:85},{name:'Hot Almond Latte',price:85},{name:'Hot Butterscotch Latte',price:85},{name:'Hot Praline Mocha',price:85},{name:'Hot White Mocha',price:95},{name:'Hot Toffee Nut Latte',price:95},{name:'Hot Matcha Latte',price:85}]},
+  {id:'matcha',label:'Matcha Series',icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/leaf.svg',
+   drinks:[{name:'Matcha Latte',price:65},{name:'Strawberry Matcha',price:75},{name:'Oreo Matcha',price:75},{name:'Matcha Espresso',price:75},{name:'White Choco Matcha',price:85}]},
+  {id:'soda',label:'Soda',icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/sparkles.svg',
+   drinks:[{name:'Honey Peach Soda',price:55},{name:'Green Apple Soda',price:55},{name:'Blueberry Soda',price:55},{name:'Lychee Soda',price:55},{name:'Raspberry Soda',price:65}]}
+];
+
+const ADDONS=[
+  {id:'espresso',name:'Espresso Shot',price:20,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/zap.svg'},
+  {id:'syrup',name:'Syrups',price:15,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/droplets.svg'},
+  {id:'strawsauce',name:'Strawberry Sauce',price:15,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/heart.svg'},
+  {id:'bluesauce',name:'Blueberry Sauce',price:15,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/circle-dot.svg'},
+  {id:'mangosauce',name:'Mango Sauce',price:15,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/sun.svg'},
+  {id:'oreo',name:'Oreo Crumbs',price:15,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/cookie.svg'},
+  {id:'oatmilk',name:'Sub Oat Milk',price:40,icon:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/milk.svg'}
+];
+
+let selected=new Set();
+let currentDrink=null;
+let spinning=false;
+let activeAddons=new Set();
+let custOpen=false;
+let oatMilkFromOptions=false;
+let orderItems=[];
+
+/* BUILD CATEGORY TILES */
+const catGrid=document.getElementById('catGrid');
+CATS.forEach(c=>{
+  const t=document.createElement('div');
+  t.className='cat-tile'; t.id='tile-'+c.id;
+  t.innerHTML=`<div class="chk"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <div class="cico"><img src="${c.icon}" id="ico-${c.id}" alt="${c.label}"></div>
+    <span class="cat-lbl">${c.label}</span>`;
+  t.onclick=()=>toggleCat(c.id,c.icon);
+  catGrid.appendChild(t);
+});
+
+function toggleCat(id){
+  const t=document.getElementById('tile-'+id);
+  const ico=document.getElementById('ico-'+id);
+  if(selected.has(id)){
+    selected.delete(id);
+    t.classList.remove('active');
+    ico.style.filter='invert(1)'; ico.style.opacity='.7';
+  } else {
+    selected.add(id);
+    t.classList.add('active');
+    ico.style.filter='invert(0) brightness(0) saturate(1) invert(20%) sepia(70%) saturate(600%) hue-rotate(195deg)';
+    ico.style.opacity='1';
+  }
+  resetResult();
+}
+
+/* BUILD ADDONS */
+const addonsGrid=document.getElementById('addonsGrid');
+ADDONS.forEach(a=>{
+  const t=document.createElement('div');
+  t.className='addon-tile'; t.id='addon-'+a.id;
+  t.innerHTML=`<div class="addon-left">
+    <img src="${a.icon}" alt="${a.name}">
+    <div><p class="addon-name">${a.name}</p><p class="addon-price">+₱${a.price}</p></div>
+  </div>
+  <div class="addon-check"><svg viewBox="0 0 24 24" fill="none" stroke="#1a4e8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+  t.onclick=()=>toggleAddon(a.id);
+  addonsGrid.appendChild(t);
+});
+
+function toggleAddon(id){
+  const t=document.getElementById('addon-'+id);
+  if(activeAddons.has(id)){activeAddons.delete(id);t.classList.remove('active');}
+  else{activeAddons.add(id);t.classList.add('active');}
+  updateTotal();
+  updateCustBadge();
+}
+
+function updateTotal(){
+  if(!currentDrink) return;
+  const basePrice=currentDrink.price;
+  let addonsTotal=0;
+  const parts=[];
+  activeAddons.forEach(id=>{
+    const a=ADDONS.find(x=>x.id===id);
+    if(a){addonsTotal+=a.price; parts.push(a.name+' +₱'+a.price);}
+  });
+  const total=basePrice+addonsTotal;
+  document.getElementById('totalVal').textContent='₱'+total;
+  document.getElementById('totalBreakdown').textContent=parts.length?'Base ₱'+basePrice+' + '+parts.join(', '):'Base ₱'+basePrice;
+}
+
+function updateCustBadge(){
+  const n=activeAddons.size;
+  const el=document.getElementById('custCount');
+  if(n>0){el.textContent=n+' add-on'+(n>1?'s':'');el.style.display='';}
+  else{el.style.display='none';}
+}
+
+/* OPT CHIPS */
+document.querySelectorAll('.opt-chip').forEach(chip=>{
+  const row=chip.closest('.opt-row');
+  const group=chip.closest('.opt-group');
+  const lbl=group?group.querySelector('.opt-group-lbl'):null;
+  if(lbl){
+    const g=lbl.textContent.toLowerCase().replace(/ /g,'');
+    chip.dataset.group=g;
+  }
+});
+
+function pickOpt(chip,group){
+  // Only allow selecting from non-active chips or switching selection
+  document.querySelectorAll('.opt-chip[data-group="'+group+'"]').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  updateTotal();
+  chip.focus();
+}
+
+/* TAB SWITCH */
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+/* TOGGLE CUSTOMIZE */
+function toggleCust(){
+  custOpen=!custOpen;
+  document.getElementById('custBody').style.display=custOpen?'block':'none';
+  document.getElementById('custChevron').classList.toggle('open',custOpen);
+}
+
+/* POOL */
+function getPool(){
+  const src=selected.size===0?CATS:CATS.filter(c=>selected.has(c.id));
+  const pool=[];
+  src.forEach(c=>c.drinks.forEach(d=>pool.push({...d,catLabel:c.label,catId:c.id})));
+  return pool;
+}
+
+/* RESET */
+function resetResult(){
+  const area=document.getElementById('resultArea');
+  area.classList.remove('revealed');
+  document.getElementById('idleTxt').style.display='';
+  ['resIco','resBadge','resName','resPrice'].forEach(id=>{document.getElementById(id).style.display='none';});
+  document.getElementById('bottomRow').style.display='none';
+  document.getElementById('custPanel').style.display='none';
+  document.getElementById('footerNote').textContent='';
+  document.getElementById('spinBtn').querySelector('img').src='https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/shuffle.svg';
+}
+
+/* SPIN */
+function spin(){
+  if(spinning) return;
+  spinning=true;
+  const btn=document.getElementById('spinBtn'); btn.disabled=true;
+  const pool=getPool();
+  if(!pool.length){spinning=false;btn.disabled=false;return;}
+
+  activeAddons.clear();
+  document.querySelectorAll('.addon-tile').forEach(t=>t.classList.remove('active'));
+  updateCustBadge();
+
+  const area=document.getElementById('resultArea');
+  area.classList.remove('revealed');
+  document.getElementById('idleTxt').style.display='none';
+  const nameEl=document.getElementById('resName');
+  const badgeEl=document.getElementById('resBadge');
+  const priceEl=document.getElementById('resPrice');
+  const icoEl=document.getElementById('resIco');
+  [nameEl,badgeEl,priceEl,icoEl].forEach(el=>el.style.display='');
+
+  let tick=0;
+  const ICONS={iced:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/coffee.svg',noncoffee:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/milk.svg',oat:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/wheat.svg',hot:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/flame.svg',matcha:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/leaf.svg',soda:'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/sparkles.svg'};
+
+  const iv=setInterval(()=>{
+    const r=pool[Math.floor(Math.random()*pool.length)];
+    nameEl.textContent=r.name; badgeEl.textContent=r.catLabel;
+    priceEl.innerHTML='&#8369;'+r.price+' <span>PHP</span>';
+    icoEl.src=ICONS[r.catId]; nameEl.classList.add('rolling'); tick++;
+    if(tick>=22){
+      clearInterval(iv);
+      const f=pool[Math.floor(Math.random()*pool.length)];
+      currentDrink=f;
+      nameEl.textContent=f.name; badgeEl.textContent=f.catLabel;
+      priceEl.innerHTML='&#8369;'+f.price+' <span>PHP</span>';
+      icoEl.src=ICONS[f.catId];
+      nameEl.classList.remove('rolling');
+      area.classList.add('revealed');
+      document.getElementById('bottomRow').style.display='flex';
+      document.getElementById('custPanel').style.display='block';
+      document.getElementById('footerNote').textContent='Good day starts here';
+      updateTotal();
+      btn.disabled=false; spinning=false;
+      btn.querySelector('img').src='https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/refresh-cw.svg';
+    }
+  },75);
+}
+
+function askAbout(){
+  if(!currentDrink) return;
+  const drinkName = currentDrink.name;
+  const category = currentDrink.catLabel;
+  
+  // Simulate fetching drink trivia from web
+  const trivia = getDrinkTrivia(drinkName, category);
+  
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;';
+  
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#1a4e8f;border-radius:18px;padding:28px 24px;max-width:420px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);';
+  
+  const title = document.createElement('h2');
+  title.style.cssText = 'color:white;font-size:24px;font-weight:700;margin-bottom:6px;';
+  title.textContent = drinkName;
+  
+  const subtitle = document.createElement('p');
+  subtitle.style.cssText = 'color:rgba(255,255,255,0.6);font-size:12px;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:16px;font-weight:600;';
+  subtitle.textContent = category;
+  
+  const content = document.createElement('p');
+  content.style.cssText = 'color:rgba(255,255,255,0.88);font-size:14px;line-height:1.8;margin-bottom:20px;';
+  content.innerHTML = trivia;
+  
+  const closeBtn = document.createElement('button');
+  closeBtn.style.cssText = 'width:100%;padding:12px;background:white;color:#1a4e8f;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;';
+  closeBtn.textContent = 'Got it!';
+  closeBtn.onmouseover = () => closeBtn.style.background = '#f0f8ff';
+  closeBtn.onmouseout = () => closeBtn.style.background = 'white';
+  closeBtn.onclick = () => modal.remove();
+  
+  card.appendChild(title);
+  card.appendChild(subtitle);
+  card.appendChild(content);
+  card.appendChild(closeBtn);
+  modal.appendChild(card);
+  modal.onclick = (e) => e.target === modal && modal.remove();
+  document.body.appendChild(modal);
+}
+
+function addItem(){
+  if(!currentDrink) return;
+  
+  const addOnNames=[...activeAddons].map(id=>ADDONS.find(a=>a.id===id)?.name).filter(Boolean);
+  const sugar=document.querySelector('.opt-chip[data-group="sugarlevel"].active')?.textContent||'Regular';
+  const ice=document.querySelector('.opt-chip[data-group="icelevel"].active')?.textContent||'Regular';
+  const notes=document.getElementById('notesInput').value;
+  const total=document.getElementById('totalVal').textContent;
+  
+  // Add item to order
+  orderItems.push({
+    drink: currentDrink,
+    addOns: addOnNames,
+    sugar: sugar,
+    ice: ice,
+    notes: notes,
+    price: parseFloat(total.replace('₱',''))
+  });
+  
+  // Reset customizations for next item
+  activeAddons.clear();
+  document.querySelectorAll('.addon-tile').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.opt-chip').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.opt-chip[data-group="sugarlevel"]').forEach(c=>{if(c.textContent==='Regular') c.classList.add('active');});
+  document.querySelectorAll('.opt-chip[data-group="icelevel"]').forEach(c=>{if(c.textContent==='Regular') c.classList.add('active');});
+  document.getElementById('notesInput').value='';
+  updateTotal();
+  updateCustBadge();
+  
+  // Close customize panel if open
+  if(custOpen) toggleCust();
+  
+  // Show feedback
+  const feedback = document.createElement('div');
+  feedback.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:white;color:#1a4e8f;padding:12px 20px;border-radius:20px;font-weight:700;z-index:10000;box-shadow:0 8px 24px rgba(0,0,0,0.2);';
+  feedback.textContent = `Added 1 item to order (${orderItems.length} total)`;
+  document.body.appendChild(feedback);
+  setTimeout(() => feedback.remove(), 2000);
+}
+
+function getDrinkTrivia(drinkName, category) {
+  const trivia = {
+    'Americano': 'A strong, bold espresso diluted with hot water. Origins trace back to American soldiers in WWII who found Italian espresso too intense and diluted it with water. A timeless classic for those who love pure coffee flavor.',
+    'Cafe Latte': 'The perfect balance of velvety steamed milk and rich espresso. "Latte" means milk in Italian. It\'s creamy, smooth, and the most popular way to enjoy espresso for those who prefer a milder taste.',
+    'Cafe Mocha': 'A decadent combination of espresso, steamed milk, and chocolate. It\'s rich, slightly sweet, and reminiscent of hot chocolate but with the sophistication of coffee. Perfect for chocolate lovers.',
+    'Spanish Latte': 'A premium version made with sweetened condensed milk instead of regular milk, creating a richer, creamier, and naturally sweeter profile. A favorite in Spain and Latin America.',
+    'Caramel Macchiato': 'Espresso marked with a dollop of steamed milk foam, topped with caramel drizzle. Smooth, caramel-forward, and less milky than a latte. The perfect balance of coffee and sweetness.',
+    'Salted Caramel Latte': 'Creamy latte with caramel and a pinch of sea salt. The salt balances the sweetness beautifully, creating a sophisticated, almost gourmet flavor profile.',
+    'Brown Sugar Shaken Espresso': 'A trendy, refreshing drink with espresso shaken with ice, brown sugar, and milk. It\'s smooth, slightly sweet, and perfect for those who like their coffee cold and invigorating.',
+    'White Mocha': 'Like mocha but made with white chocolate instead of dark chocolate. Sweeter and more delicate, with a creamy white chocolate flavor that pairs beautifully with espresso.',
+    'Matcha Latte': 'Green tea powder whisked with hot milk. Earthy, slightly sweet, and packed with antioxidants. A vibrant green drink that\'s smooth and refined without the caffeine intensity of coffee.',
+    'Strawberry Milk': 'Sweet, creamy strawberry-flavored milk drink. Perfect for those who want something indulgent without coffee. Tastes like a premium strawberry shake.',
+    'Hot Americano': 'The ultimate espresso purist\'s choice. Strong, bold, with a subtle crema layer. No frills, just pure coffee excellence.',
+    'Honey Peach Soda': 'A refreshing sparkling drink with honey and peach flavors. Fruity, slightly sweet, and incredibly refreshing. Perfect for a warm day.',
+  };
+  
+  return trivia[drinkName] || `${drinkName} from ${category} is a carefully crafted specialty drink designed to deliver premium taste and quality. Each ingredient is selected to create a memorable coffee experience.`;
+}
+
+function placeOrder(){
+  if(!currentDrink && orderItems.length === 0) return;
+  
+  // Add current drink if not already saved
+  if(currentDrink && orderItems.length === 0) addItem();
+  
+  let orderText = `DEAR LATTE ORDER\n${'─'.repeat(30)}\n\n`;
+  let totalPrice = 0;
+  
+  orderItems.forEach((item, idx) => {
+    orderText += `ITEM ${idx + 1}\n`;
+    orderText += `Drink: ${item.drink.name} (${item.drink.catLabel})\n`;
+    orderText += `Sugar Level: ${item.sugar}\n`;
+    orderText += `Ice Level: ${item.ice}\n`;
+    if(item.addOns.length) orderText += `Add-ons: ${item.addOns.join(', ')}\n`;
+    if(item.notes) orderText += `Special Notes: ${item.notes}\n`;
+    orderText += `Price: ₱${item.price}\n\n`;
+    totalPrice += item.price;
+  });
+  
+  orderText += `${'─'.repeat(30)}\n`;
+  orderText += `Total Items: ${orderItems.length}\n`;
+  orderText += `TOTAL: ₱${totalPrice}`;
+  
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;overflow-y:auto;padding:20px 0;';
+  
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#1a4e8f;border-radius:18px;padding:28px 24px;max-width:420px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);margin:auto;';
+  
+  const title = document.createElement('h2');
+  title.style.cssText = 'color:white;font-size:22px;font-weight:700;margin-bottom:16px;';
+  title.textContent = `Your Order (${orderItems.length} item${orderItems.length > 1 ? 's' : ''})`;
+  
+  const orderDisplay = document.createElement('pre');
+  orderDisplay.style.cssText = 'color:rgba(255,255,255,0.9);font-size:12px;background:rgba(255,255,255,0.08);padding:16px;border-radius:12px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.15);font-family:monospace;line-height:1.6;white-space:pre-wrap;word-wrap:break-word;max-height:300px;overflow-y:auto;';
+  orderDisplay.textContent = orderText;
+  
+  const btnContainer = document.createElement('div');
+  btnContainer.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+  
+  const copyBtn = document.createElement('button');
+  copyBtn.style.cssText = 'flex:1;min-width:120px;padding:12px;background:white;color:#1a4e8f;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;';
+  copyBtn.textContent = 'Copy Order';
+  copyBtn.onmouseover = () => copyBtn.style.background = '#f0f8ff';
+  copyBtn.onmouseout = () => copyBtn.style.background = 'white';
+  copyBtn.onclick = () => {
+    navigator.clipboard.writeText(orderText).then(() => {
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => copyBtn.textContent = 'Copy Order', 2000);
+    });
+  };
+  
+  const clearBtn = document.createElement('button');
+  clearBtn.style.cssText = 'flex:1;min-width:120px;padding:12px;background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.25);border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;';
+  clearBtn.textContent = 'Clear Order';
+  clearBtn.onmouseover = () => clearBtn.style.background = 'rgba(255,255,255,0.22)';
+  clearBtn.onmouseout = () => clearBtn.style.background = 'rgba(255,255,255,0.12)';
+  clearBtn.onclick = () => {
+    orderItems = [];
+    currentDrink = null;
+    resetResult();
+    modal.remove();
+  };
+  
+  const closeBtn = document.createElement('button');
+  closeBtn.style.cssText = 'flex:1;min-width:120px;padding:12px;background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.25);border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;';
+  closeBtn.textContent = 'Close';
+  closeBtn.onmouseover = () => closeBtn.style.background = 'rgba(255,255,255,0.22)';
+  closeBtn.onmouseout = () => closeBtn.style.background = 'rgba(255,255,255,0.12)';
+  closeBtn.onclick = () => modal.remove();
+  
+  btnContainer.appendChild(copyBtn);
+  btnContainer.appendChild(clearBtn);
+  btnContainer.appendChild(closeBtn);
+  
+  card.appendChild(title);
+  card.appendChild(orderDisplay);
+  card.appendChild(btnContainer);
+  modal.appendChild(card);
+  modal.onclick = (e) => e.target === modal && modal.remove();
+  document.body.appendChild(modal);
+}
+
+function showMenu(){
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;overflow-y:auto;padding:20px 0;';
+  
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#1a4e8f;border-radius:18px;padding:28px 24px;max-width:500px;width:95%;box-shadow:0 20px 60px rgba(0,0,0,0.3);margin:auto;';
+  
+  const title = document.createElement('h2');
+  title.style.cssText = 'color:white;font-size:24px;font-weight:700;margin-bottom:20px;';
+  title.textContent = 'Choose Your Drink';
+  
+  const categoriesContainer = document.createElement('div');
+  categoriesContainer.style.cssText = 'display:flex;flex-direction:column;gap:16px;max-height:400px;overflow-y:auto;';
+  
+  CATS.forEach(cat => {
+    const catSection = document.createElement('div');
+    catSection.style.cssText = 'border-top:1px solid rgba(255,255,255,0.15);padding-top:12px;';
+    
+    const catTitle = document.createElement('p');
+    catTitle.style.cssText = 'color:rgba(255,255,255,0.7);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin-bottom:10px;';
+    catTitle.textContent = cat.label;
+    catSection.appendChild(catTitle);
+    
+    const drinksGrid = document.createElement('div');
+    drinksGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+    
+    cat.drinks.forEach(drink => {
+      const drinkBtn = document.createElement('button');
+      drinkBtn.style.cssText = 'background:rgba(255,255,255,0.1);border:1.5px solid rgba(255,255,255,0.18);color:white;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s;text-align:left;';
+      drinkBtn.innerHTML = `<div style="font-weight:700;margin-bottom:3px;">${drink.name}</div><div style="font-size:10px;opacity:0.8;">₱${drink.price}</div>`;
+      drinkBtn.onmouseover = () => drinkBtn.style.background = 'rgba(255,255,255,0.18)';
+      drinkBtn.onmouseout = () => drinkBtn.style.background = 'rgba(255,255,255,0.1)';
+      drinkBtn.onclick = () => selectDrinkFromMenu(drink, cat, modal);
+      drinksGrid.appendChild(drinkBtn);
+    });
+    
+    catSection.appendChild(drinksGrid);
+    categoriesContainer.appendChild(catSection);
+  });
+  
+  const closeBtn = document.createElement('button');
+  closeBtn.style.cssText = 'width:100%;padding:12px;background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.25);border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:16px;';
+  closeBtn.textContent = 'Close';
+  closeBtn.onmouseover = () => closeBtn.style.background = 'rgba(255,255,255,0.22)';
+  closeBtn.onmouseout = () => closeBtn.style.background = 'rgba(255,255,255,0.12)';
+  closeBtn.onclick = () => modal.remove();
+  
+  card.appendChild(title);
+  card.appendChild(categoriesContainer);
+  card.appendChild(closeBtn);
+  modal.appendChild(card);
+  modal.onclick = (e) => e.target === modal && modal.remove();
+  document.body.appendChild(modal);
+}
+
+function selectDrinkFromMenu(drink, category, menuModal){
+  currentDrink = {
+    ...drink,
+    catLabel: category.label,
+    catId: category.id
+  };
+  
+  menuModal.remove();
+  
+  const area = document.getElementById('resultArea');
+  area.classList.remove('revealed');
+  document.getElementById('idleTxt').style.display = 'none';
+  
+  const nameEl = document.getElementById('resName');
+  const badgeEl = document.getElementById('resBadge');
+  const priceEl = document.getElementById('resPrice');
+  const icoEl = document.getElementById('resIco');
+  [nameEl, badgeEl, priceEl, icoEl].forEach(el => el.style.display = '');
+  
+  const ICONS = {
+    iced: 'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/coffee.svg',
+    noncoffee: 'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/milk.svg',
+    oat: 'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/wheat.svg',
+    hot: 'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/flame.svg',
+    matcha: 'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/leaf.svg',
+    soda: 'https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/icons/sparkles.svg'
+  };
+  
+  nameEl.textContent = drink.name;
+  badgeEl.textContent = category.label;
+  priceEl.innerHTML = '₱' + drink.price + ' <span>PHP</span>';
+  icoEl.src = ICONS[category.id];
+  
+  area.classList.add('revealed');
+  document.getElementById('bottomRow').style.display = 'flex';
+  document.getElementById('custPanel').style.display = 'block';
+  document.getElementById('footerNote').textContent = 'Good day starts here';
+  
+  // Reset customizations
+  activeAddons.clear();
+  document.querySelectorAll('.addon-tile').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.opt-chip').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.opt-chip[data-group="sugarlevel"]').forEach(c => {if(c.textContent === 'Regular') c.classList.add('active');});
+  document.querySelectorAll('.opt-chip[data-group="icelevel"]').forEach(c => {if(c.textContent === 'Regular') c.classList.add('active');});
+  document.getElementById('notesInput').value = '';
+  updateTotal();
+  updateCustBadge();
+}
+</script>
+</body>
+</html>
